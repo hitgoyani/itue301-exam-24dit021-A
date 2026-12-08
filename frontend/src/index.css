@@ -1,0 +1,253 @@
+:root {
+  --ms-primary: #0F766E;
+  --ms-primary-dark: #115E59;
+  --ms-primary-soft: #CCFBF1;
+  --ms-dark-text: #0F172A;
+  --ms-bg: #F5F8FA;
+  --ms-surface: #FFFFFF;
+  --ms-secondary-text: #64748B;
+  --ms-border: #E2E8F0;
+  --ms-radius: 12px;
+  --ms-space-1: 8px;
+  --ms-space-2: 16px;
+  --ms-space-3: 24px;
+  --ms-space-4: 32px;
+  --ms-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --ms-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--ms-bg);
+  color: var(--ms-dark-text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--ms-primary);
+}
+
+a:hover {
+  color: var(--ms-primary-dark);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ms-primary);
+  outline-offset: 2px;
+}
+
+/* Surfaces and Cards */
+.ms-card {
+  background-color: var(--ms-surface);
+  border: 1px solid var(--ms-border);
+  border-radius: var(--ms-radius);
+  box-shadow: var(--ms-shadow-sm);
+}
+
+.ms-card-elevated {
+  background-color: var(--ms-surface);
+  border: 1px solid var(--ms-border);
+  border-radius: var(--ms-radius);
+  box-shadow: var(--ms-shadow-md);
+}
+
+/* Buttons */
+.btn-ms-primary {
+  background-color: var(--ms-primary);
+  border-color: var(--ms-primary);
+  color: #FFFFFF;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 10px 18px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-ms-primary:hover,
+.btn-ms-primary:focus-visible {
+  background-color: var(--ms-primary-dark);
+  border-color: var(--ms-primary-dark);
+  color: #FFFFFF;
+}
+
+.btn-ms-primary:disabled {
+  background-color: #94A3B8;
+  border-color: #94A3B8;
+  color: #FFFFFF;
+  opacity: 0.8;
+}
+
+.btn-ms-outline {
+  background-color: transparent;
+  border: 1px solid var(--ms-border);
+  color: var(--ms-dark-text);
+  font-weight: 500;
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+
+.btn-ms-outline:hover {
+  background-color: #F1F5F9;
+  border-color: #CBD5E1;
+  color: var(--ms-dark-text);
+}
+
+/* Form Controls */
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--ms-primary);
+  box-shadow: 0 0 0 0.2rem rgba(15, 118, 110, 0.18);
+}
+
+.ms-text-secondary {
+  color: var(--ms-secondary-text);
+}
+
+.ms-text-primary {
+  color: var(--ms-primary);
+}
+
+/* Navbar */
+.ms-navbar {
+  background-color: var(--ms-surface);
+  border-bottom: 1px solid var(--ms-border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.ms-nav-link {
+  color: var(--ms-secondary-text);
+  font-weight: 500;
+  padding: 8px 12px;
+  border-radius: 8px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ms-nav-link:hover {
+  background-color: #F1F5F9;
+  color: var(--ms-dark-text);
+}
+
+.ms-nav-link.active {
+  background-color: #F0FDFA;
+  color: var(--ms-primary);
+  font-weight: 600;
+}
+
+/* Login Split Layout */
+.ms-login-wrapper {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.ms-login-brand-panel {
+  background-color: #0F766E;
+  color: #FFFFFF;
+  padding: 32px 24px;
+}
+
+@media (min-width: 992px) {
+  .ms-login-brand-panel {
+    padding: 48px;
+    min-height: 100vh;
+  }
+}
+
+.ms-benefit-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+}
+
+/* Slot Radio Buttons */
+.ms-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 576px) {
+  .ms-slot-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.ms-slot-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border: 1px solid var(--ms-border);
+  border-radius: 8px;
+  background-color: var(--ms-surface);
+  color: var(--ms-dark-text);
+  font-weight: 500;
+  font-size: 0.925rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.ms-slot-option:hover {
+  border-color: var(--ms-primary);
+  background-color: #F0FDFA;
+}
+
+.ms-slot-option.selected {
+  border-color: var(--ms-primary);
+  background-color: #CCFBF1;
+  color: #115E59;
+  font-weight: 600;
+}
+
+/* Status Badge */
+.ms-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  letter-spacing: 0.01em;
+}
+
+.ms-video-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background-color: #ECFDF5;
+  color: #0F766E;
+  border: 1px solid #99F6E4;
+  letter-spacing: 0.03em;
+}
+
+/* Doctor Workflow Stepper */
+.ms-workflow-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--ms-border);
+  border-radius: 10px;
+  background-color: var(--ms-surface);
+}
