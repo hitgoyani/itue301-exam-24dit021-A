@@ -28,8 +28,8 @@ itue301-exam-24dit021-A/
 │   ├── frontend-viva.md         # Frontend viva reference
 │   └── postman-evidence-guide.md
 ├── evidence/
-│   ├── backend/                 # Newman, Node cache, MongoDB, reminder, smoke logs
-│   └── frontend/                # build-before.txt, build-after.txt, E2E log, screenshots
+│   ├── backend/                 # 9 Postman Desktop captures, Newman/Node cache, MongoDB, reminder logs
+│   └── frontend/                # build-before/after, E2E log, app & log-viewer screenshots
 ├── frontend/
 │   ├── src/
 │   │   ├── components/          # AppointmentCard, NavBar, ProtectedRoute
@@ -128,29 +128,25 @@ It uses standard HTTP verbs (`GET`, `POST`, `PATCH`) and semantic status codes (
 
 ## Cache & Async Reminder Measurements (`GET /doctors`, `POST /appointments`)
 
-### 1. Postman Runtime (Newman 6.2.3 CLI — `evidence/backend/cache-measurements.md`)
+### 1. Postman Desktop 12.40.0 Measurements (`evidence/backend/postman-desktop-cache-timings.md`)
 
-| Cycle | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
+| Pair | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
 |---|---:|---:|
-| Cycle 1 | 3 | 1 |
-| Cycle 2 | 3 | 2 |
-| Cycle 3 | 5 | 2 |
-| **Average** | **3.667 ms** | **1.667 ms** |
+| Pair 1 | 6 | 3 |
+| Pair 2 | 5 | 3 |
+| Pair 3 | 4 | 3 |
+| **Average** | **5 ms** | **3 ms** |
 
-- **Newman CLI reduction:** `54.55%` (whole-millisecond Postman runtime readings; Postman Desktop UI screenshots remain separate and pending).
+- **Mean latency reduction:** **40%** across the three recorded Postman Desktop pairs after warm-up.
 
-### 2. Supplementary Node.js HTTP Loopback (`evidence/backend/cache-measurements.md`)
+### 2. Supplementary CLI & Loopback Measurements (`evidence/backend/cache-measurements.md`)
 
-| Cycle | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
-|---|---:|---:|
-| Cycle 1 | 16.449 | 11.358 |
-| Cycle 2 | 12.901 | 14.536 |
-| Cycle 3 | 16.056 | 12.448 |
-| **Average** | **15.136 ms** | **12.781 ms** |
+| Source | `X-Cache: MISS` Avg | `X-Cache: HIT` Avg | Reduction |
+|---|---:|---:|---:|
+| Newman 6.2.3 CLI (`3, 3, 5` / `1, 2, 2` ms) | `3.667 ms` | `1.667 ms` | `54.55%` |
+| Node.js HTTP (`16.449, 12.901, 16.056` / `11.358, 14.536, 12.448` ms) | `15.136 ms` | `12.781 ms` | `15.56%` |
 
-- **Node HTTP reduction:** `15.56%`. Note: Neither Newman CLI nor Node HTTP measurements are Postman Desktop UI timings.
-
-In-memory `node-cache` serves repeated `GET /doctors` reads from memory (`X-Cache: HIT`), cutting response latency after `PATCH /doctors/:id` cache invalidation (`X-Cache: MISS`).
+In-memory `node-cache` eliminates repeated MongoDB queries on `GET /doctors` (`X-Cache: HIT`), cutting Postman Desktop mean response time by 40% until `PATCH /doctors/:id` invalidates the cache (`X-Cache: MISS`).
 
 ### 3. Asynchronous Reminder Timing (`evidence/backend/reminder-live-console.txt`)
 
@@ -164,7 +160,7 @@ Each Node.js process maintains an independent in-memory `node-cache` and process
 
 - `DoctorPanel` provides a role-guarded consultation workflow overview and API status-management summary rather than a full interactive doctor queue editor.
 - Doctor permissions are role-level (`doctor` role) rather than bound to individual `Doctor` documents.
-- Desktop Postman UI, MongoDB Compass UI, and Chrome DevTools Slow 3G UI screenshots were not captured automatically; supplementary CLI, driver, CDP, and log-viewer evidence is provided instead.
+- MongoDB Compass UI and Chrome DevTools Slow 3G UI screenshots were not captured as desktop GUI images; verified MongoDB 8.2.3 driver JSON, isolated Chromium CDP traces, and log-viewer captures are included as supplementary evidence.
 
 ## Design References & Attribution
 
