@@ -1,7 +1,27 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { setUnauthorizedHandler } from '../utils/api';
 
 const STORAGE_KEY = 'medislot_auth';
+
+function parseJwtExpiryMs(token) {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const decoded = JSON.parse(atob(padded));
+    return typeof decoded.exp === 'number' ? decoded.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+export function isJwtExpired(token) {
+  if (!token || typeof token !== 'string') return true;
+  const expMs = parseJwtExpiryMs(token);
+  if (expMs === null) return false;
+  return expMs <= Date.now();
+}
 
 function readStoredAuth() {
   try {
@@ -9,6 +29,10 @@ function readStoredAuth() {
     if (!raw) return { user: null, token: null };
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed.token !== 'string' || !parsed.user) {
+      return { user: null, token: null };
+    }
+    if (isJwtExpired(parsed.token)) {
+      localStorage.removeItem(STORAGE_KEY);
       return { user: null, token: null };
     }
     return {
@@ -30,6 +54,8 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(() => readStoredAuth());
+  const tokenRef = useRef(auth.token);
+  tokenRef.current = auth.token;
 
   const login = useCallback((userData, authToken) => {
     const safeUser = {
@@ -40,6 +66,7 @@ export function AuthProvider({ children }) {
       role: userData.role,
     };
     const next = { user: safeUser, token: authToken };
+    tokenRef.current = authToken;
     setAuth(next);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -49,6 +76,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    tokenRef.current = null;
     setAuth({ user: null, token: null });
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -58,9 +86,22 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    setUnauthorizedHandler(logout);
-    return () => setUnauthorizedHandler(null);
+    setUnauthorizedHandler(logout, () => tokenRef.current);
+    return () => setUnauthorizedHandler(null, null);
   }, [logout]);
+
+  useEffect(() => {
+    if (!auth.token) return undefined;
+    const expMs = parseJwtExpiryMs(auth.token);
+    if (expMs === null) return undefined;
+    const remaining = expMs - Date.now();
+    if (remaining <= 0) {
+      logout();
+      return undefined;
+    }
+    const timer = setTimeout(logout, Math.min(remaining, 2147483647));
+    return () => clearTimeout(timer);
+  }, [auth.token, logout]);
 
   const value = {
     user: auth.user,

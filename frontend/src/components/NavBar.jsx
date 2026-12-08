@@ -33,15 +33,7 @@ export default function NavBar() {
             className="d-inline-flex align-items-center gap-2 text-decoration-none"
             onClick={() => setMenuOpen(false)}
           >
-            <span
-              className="d-inline-flex align-items-center justify-content-center rounded-3"
-              style={{
-                width: 36,
-                height: 36,
-                backgroundColor: '#0F766E',
-                color: '#FFFFFF',
-              }}
-            >
+            <span className="ms-brand-mark">
               <HeartPulse size={20} aria-hidden="true" />
             </span>
             <span>
@@ -57,11 +49,13 @@ export default function NavBar() {
           <button
             type="button"
             className="btn btn-ms-outline d-md-none d-inline-flex align-items-center justify-content-center"
+            style={{ minWidth: 44, minHeight: 44 }}
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-expanded={menuOpen}
+            aria-controls="mobile-nav-menu"
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           >
-            {menuOpen ? <X size={18} /> : <Menu size={18} />}
+            {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
           </button>
 
           <div className="d-none d-md-flex align-items-center gap-2">
@@ -110,7 +104,7 @@ export default function NavBar() {
             <button
               type="button"
               onClick={handleLogout}
-              className="btn btn-ms-outline d-inline-flex align-items-center gap-2 btn-sm"
+              className="btn btn-ms-outline d-inline-flex align-items-center gap-2"
             >
               <LogOut size={15} aria-hidden="true" />
               <span>Logout</span>
@@ -119,7 +113,7 @@ export default function NavBar() {
         </div>
 
         {menuOpen && (
-          <div className="d-md-none pt-3 pb-2 border-top mt-2 d-flex flex-column gap-2">
+          <div id="mobile-nav-menu" className="d-md-none pt-3 pb-2 border-top mt-2 d-flex flex-column gap-2">
             <div className="d-flex align-items-center gap-2 px-2 py-2 rounded-3 bg-light border">
               <UserRound size={16} className="ms-text-primary" aria-hidden="true" />
               <span className="fw-medium small">{user?.name || 'User'}</span>

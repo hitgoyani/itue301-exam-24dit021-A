@@ -2,9 +2,11 @@ const RAW_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/
 const BASE_URL = RAW_BASE_URL.replace(/\/+$/, '');
 
 let unauthorizedHandler = null;
+let activeTokenReader = null;
 
-export function setUnauthorizedHandler(handler) {
+export function setUnauthorizedHandler(handler, tokenReader = null) {
   unauthorizedHandler = handler;
+  activeTokenReader = tokenReader;
 }
 
 export class ApiError extends Error {
@@ -17,7 +19,7 @@ export class ApiError extends Error {
 }
 
 export async function apiRequest(path, options = {}) {
-  const { method = 'GET', body, token, headers = {} } = options;
+  const { method = 'GET', body, token, headers = {}, signal } = options;
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const url = `${BASE_URL}${normalizedPath}`;
 
@@ -34,11 +36,23 @@ export async function apiRequest(path, options = {}) {
     requestHeaders.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(url, {
-    method,
-    headers: requestHeaders,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers: requestHeaders,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
+    });
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      throw err;
+    }
+    throw new ApiError(
+      'Unable to reach the MediSlot server. Please check your connection and try again.',
+      0
+    );
+  }
 
   let payload = null;
   const contentType = response.headers.get('content-type') || '';
@@ -51,16 +65,31 @@ export async function apiRequest(path, options = {}) {
   }
 
   if (response.status === 401 && token && !normalizedPath.startsWith('/auth/')) {
-    if (typeof unauthorizedHandler === 'function') {
+    const currentToken =
+      typeof activeTokenReader === 'function' ? activeTokenReader() : token;
+    if (currentToken === token && typeof unauthorizedHandler === 'function') {
       unauthorizedHandler();
     }
   }
 
   if (!response.ok || (payload && payload.success === false)) {
+    const validationDetail =
+      Array.isArray(payload?.errors) && payload.errors.length > 0
+        ? payload.errors.join(' ')
+        : '';
     const message =
+      validationDetail ||
       (payload && payload.message) ||
       `Request failed with status ${response.status}`;
     throw new ApiError(message, response.status, payload);
+  }
+
+  if (!payload || typeof payload !== 'object' || payload.success !== true) {
+    throw new ApiError(
+      'Received an unexpected response from the MediSlot server. Please try again.',
+      response.status,
+      payload
+    );
   }
 
   return payload;

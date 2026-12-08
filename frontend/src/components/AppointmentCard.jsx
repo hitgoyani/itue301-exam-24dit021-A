@@ -1,4 +1,12 @@
-import { CalendarDays, Clock, MapPin, Video } from 'lucide-react';
+import {
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  Stethoscope,
+  Video,
+  XCircle,
+} from 'lucide-react';
 
 const STATUS_STYLE_MAP = {
   booked: { backgroundColor: '#DBEAFE', color: '#1E40AF' },
@@ -6,6 +14,14 @@ const STATUS_STYLE_MAP = {
   'in-consultation': { backgroundColor: '#FFEDD5', color: '#C2410C' },
   completed: { backgroundColor: '#DCFCE7', color: '#166534' },
   cancelled: { backgroundColor: '#F1F5F9', color: '#475569' },
+};
+
+const STATUS_ICON_MAP = {
+  booked: Clock,
+  'checked-in': CheckCircle2,
+  'in-consultation': Stethoscope,
+  completed: CheckCircle2,
+  cancelled: XCircle,
 };
 
 function formatUtcDate(dateValue) {
@@ -27,16 +43,18 @@ export default function AppointmentCard({
   status,
   fee,
   onCancel,
+  isCancelling = false,
 }) {
   const statusStyle = STATUS_STYLE_MAP[status] || STATUS_STYLE_MAP.cancelled;
+  const StatusIcon = STATUS_ICON_MAP[status] || Clock;
   const isVideo = visitType === 'video';
 
   return (
     <article className="ms-card p-3 p-sm-4 h-100 d-flex flex-column justify-content-between gap-3">
       <div>
         <div className="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
-          <div>
-            <span className="ms-text-secondary small fw-medium d-block">
+          <div className="min-w-0">
+            <span className="ms-text-secondary small fw-medium d-block ms-appt-no">
               Appointment #{appointmentNo}
             </span>
             <h2 className="h5 fw-bold mb-0 mt-1" style={{ color: '#0F172A' }}>
@@ -45,7 +63,8 @@ export default function AppointmentCard({
           </div>
 
           <span className="ms-status-badge" style={statusStyle}>
-            {status}
+            <StatusIcon size={13} aria-hidden="true" />
+            <span>{status}</span>
           </span>
         </div>
 
@@ -88,9 +107,12 @@ export default function AppointmentCard({
           <button
             type="button"
             className="btn btn-outline-danger btn-sm fw-semibold"
+            style={{ minHeight: 38, minWidth: 88 }}
+            disabled={isCancelling}
+            aria-label={`Cancel appointment ${appointmentNo}`}
             onClick={() => onCancel(appointmentNo)}
           >
-            Cancel
+            {isCancelling ? 'Cancelling…' : 'Cancel'}
           </button>
         )}
       </div>

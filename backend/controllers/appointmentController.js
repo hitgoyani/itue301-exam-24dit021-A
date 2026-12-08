@@ -29,7 +29,9 @@ async function createAppointment(req, res) {
       });
       break;
     } catch (error) {
-      if (error.code !== 11000 || error.keyPattern?.appointmentNo !== 1 || attempt === 3) throw error;
+      const keys = error.keyPattern ?? {};
+      if (error.code !== 11000 || keys.appointmentNo !== 1 || Object.keys(keys).length !== 1 ||
+        attempt === 3) throw error;
     }
   }
 

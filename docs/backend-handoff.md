@@ -2,6 +2,18 @@
 
 ## Readiness
 
+**BACKEND FINAL READY**
+
+Final source and test audit completed against Tasks 3–5. The eight endpoints, middleware order, HS256 one-hour JWTs, bcrypt, safe user responses, exact collection schemas and validators, both compound indexes, booking ownership, atomic lifecycle changes, 60-second cache and asynchronous reminder behavior were verified.
+
+### Final fixes and verification
+
+- Confirmed that Mongoose validator messages could include rejected values. HTTP 400 now uses fixed readable messages and preserves the existing email and phone messages.
+- Confirmed that duplicate-key handlers could misclassify a compound key sharing fields with a known constraint. Email and slot conflicts now require the exact key shapes. Appointment-number regeneration requires the single-field key, stops after three attempts and returns the existing generic 500 on exhaustion.
+- `npm.cmd --prefix backend test` passed once against a disposable MongoDB 8.2.3 database on an ephemeral port. One test passed, with zero failures or skips. Added checks covered invalid signed claims, strict date formats, simultaneous toggles, retry exhaustion, key classification and sensitive validation values. The existing suite also exercised concurrent booking and cancel/check-in, stale cache reads and listener rejection.
+- A second disposable database confirmed that startup retains an existing ordinary slot index and creates the history index, and that the ordinary index admits a duplicate slot tuple. Prior clean `npm ci`, repeated isolated seed and both startup commands are documented in existing evidence. The existing npm audit reported zero advisories, and the dependency manifests were unchanged.
+- The live backend returned HTTP 200 on port 5000. Its process and demo database were left untouched. The audited changes apply on the next normal start. No endpoint, status code, response shape, collection name, seed identity or credentials changed.
+
 The eight endpoints are running under `http://localhost:5000/api/v1` for Antigravity. The expanded HTTP smoke suite passed against local MongoDB 8.2.3. The existing doctor login is `doctor@medislot.example`. Its password is in `DEMO_DOCTOR_PASSWORD` in the ignored `backend/.env`.
 
 Verified runtime is Node.js 24.18.0 and npm 11.11.0. The lockfile pins Express 5.3.0, Mongoose 9.13.2, bcrypt 6.0.0, jsonwebtoken 9.0.3, node-cache 5.1.2, dotenv 18.0.10 and cors 2.8.6.
@@ -53,7 +65,9 @@ The case-sensitive collections are `User`, `Doctor` and `Appointment`. Startup w
 
 `npm.cmd test` passed with zero failures and zero skips. It covered all eight routes, JWT and credential handling, slot conflicts, a cancel/check-in race, rejected and accepted state changes, CORS, exact cache TTL, stale-read prevention and safe reminder failures. The two unexpected duplicate-key cases and listener failures were injected in the isolated suite. The phone validation error and appointment uniqueness were verified using actual database operations. Each smoke run creates and cleans up its own randomly named test database. See the [backend marking audit](backend-marking-audit.md) for requirement-by-requirement results.
 
-The database fallback creates an ordinary compound index when MongoDB reports unsupported partial-filter syntax. Startup preserves an existing ordinary slot index and reports its mode. The application still checks for clashes, but simultaneous requests can book the same slot in that mode. The fallback was not exercised on this MongoDB version. Conflicting slot index definitions require manual inspection. Doctor permissions are role-level because doctor-role users are not associated with individual Doctor records.
+The database fallback creates an ordinary compound index when MongoDB rejects the partial filter as unsupported. The existing ordinary-index path was tested as described above. The unsupported-parser branch requires an older MongoDB deployment and was not exercised. In ordinary mode, application checks can reject an existing booking but cannot guarantee uniqueness under concurrent writes. Conflicting slot index definitions require manual inspection.
+
+Doctor permissions are role-level because doctor-role users are not associated with individual Doctor records. JWTs expire after one hour and have no server-side revocation. Login has no rate limiter and the bound HTTP server is intended for the local demo. Production use would require TLS termination, abuse controls and managed signing secrets. Cache and pending reminders are process-local.
 
 ## Antigravity demo handoff
 
@@ -67,7 +81,7 @@ The seeded doctors and existing doctor login are preserved. A dedicated evidence
 
 ## Evidence and measurements
 
-Three warmed Newman CLI cycles averaged **3.667 ms MISS** and **1.667 ms HIT**, a **54.55% reduction** at the runner's whole-millisecond resolution. The supplementary Node.js HTTP sample averaged **15.136 ms MISS** and **12.781 ms HIT**, a **15.56% reduction**. Each cycle logged in as doctor, set the existing availability value and verified consecutive MISS and HIT responses. Postman Desktop timings remain unmeasured. The newest live reminder took **2,005 ms**. Its HTTP 201 finish log recorded **4.27 ms** and preceded completion. [Verified console screenshot in Windows Notepad](../evidence/backend/reminder-console-log-viewer.jpg)
+Three Postman Desktop pairs averaged **5 ms MISS** and **3 ms HIT**, a **40% reduction**. The separate Newman CLI sample averaged **3.667 ms MISS** and **1.667 ms HIT**. The recorded live reminder took **2,005 ms**. Its HTTP 201 finish log recorded **4.27 ms** and preceded completion. [Postman Desktop measurements](../evidence/backend/postman-desktop-cache-timings.md) · [Console log view](../evidence/backend/reminder-console-log-viewer.jpg)
 
 - [Expanded HTTP reliability output](../evidence/backend/reliability-test.txt) and [live MongoDB evidence](../evidence/backend/mongodb-evidence.json)
 - [Evidence manifest](../evidence/backend/evidence-manifest.md) tracks mandatory desktop captures and supplementary results.
@@ -77,9 +91,7 @@ Three warmed Newman CLI cycles averaged **3.667 ms MISS** and **1.667 ms HIT**, 
 - [Submission secret audit](../evidence/backend/submission-audit.txt) and [npm advisory report with zero findings](../evidence/backend/npm-audit.json)
 - [Backend viva notes](backend-viva.md) and [final submission preflight](final-submission.md)
 
-The pending captures are the Postman Desktop responses and three timing pairs, a screenshot from the terminal, and Compass or Atlas views of the saved document and indexes. The timed Postman CLI run and MongoDB driver's output remain available as supplementary evidence. The desktop session was stopped with Escape.
-
-The local branch `main` is initialized and linked to the public exam repository. The remote advertised no branch heads during verification. The candidate preflight passed PDF rendering, OCR and a secret scan. The final commit and push are gated on Antigravity's confirmation. [Submission preflight output](../evidence/backend/final-submission-preflight.txt)
+Published evidence is indexed in the manifest. Antigravity owns the remaining evidence, report and Git publication.
 
 ## Richardson Maturity Model Level 2
 

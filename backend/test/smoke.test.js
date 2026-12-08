@@ -77,13 +77,16 @@ test('MediSlot HTTP smoke test against MongoDB', { timeout: 30000 }, async (t) =
   assert.deepEqual(Object.keys(registration.data).sort(), ['_id', 'email', 'name', 'phone', 'role']);
   assert.equal(registration.data.role, 'patient');
   assert.equal(registration.data.email, 'patient@smoke.medislot.example');
-  await request('POST', '/auth/register', 409, { body: patient });
+  assert.equal((await request('POST', '/auth/register', 409, { body: patient })).result.message,
+    'Email already registered');
   await request('POST', '/auth/register', 409, { body: { ...patient, email: patient.email.toUpperCase() } });
   await request('POST', '/auth/register', 400);
   await request('POST', '/auth/login', 400);
   const invalidPhone = await request('POST', '/auth/register', 400, { body: { ...patient, phone: '123' } });
   assert.equal(invalidPhone.result.message, 'Validation failed');
   assert.deepEqual(invalidPhone.result.errors, ['Phone must contain exactly 10 digits']);
+  const invalidEmail = await request('POST', '/auth/register', 400, { body: { ...patient, email: 'invalid' } });
+  assert.deepEqual(invalidEmail.result.errors, ['Enter a valid email address']);
   const registered = await User.findById(registration.data._id);
   assert.equal(registered.password, undefined);
   assert.ok(registered.createdAt instanceof Date && registered.updatedAt instanceof Date);
@@ -111,6 +114,15 @@ test('MediSlot HTTP smoke test against MongoDB', { timeout: 30000 }, async (t) =
     algorithm: 'HS384', expiresIn: 60,
   });
   await request('GET', '/appointments/my', 401, { token: wrongAlgorithm });
+  for (const payload of [
+    { id: claims.id, role: claims.role },
+    { id: 'invalid', role: claims.role, exp: claims.exp },
+    { id: claims.id, role: 'invalid', exp: claims.exp },
+    { id: claims.id, role: claims.role, exp: null },
+  ]) {
+    const signed = jwt.sign(JSON.stringify(payload), process.env.JWT_SECRET);
+    await request('GET', '/appointments/my', 401, { token: signed });
+  }
   await request('POST', '/auth/login', 400, { raw: '{"email":' });
   await request('GET', '/unknown', 404);
   console.log('[CHECK] Registration, role, duplicate email, login, JWT and error handling passed');
@@ -130,6 +142,7 @@ test('MediSlot HTTP smoke test against MongoDB', { timeout: 30000 }, async (t) =
   assert.equal((await request('GET', '/doctors', 200)).headers.get('x-cache'), 'HIT');
   await request('PATCH', doctorPath, 403, { token, body: { isAvailable: false } });
   await request('PATCH', doctorPath, 400, { token: doctorToken, body: { isAvailable: 'false' } });
+  await request('PATCH', doctorPath, 400, { token: doctorToken, body: [] });
   await request('PATCH', '/doctors/invalid', 400, { token: doctorToken });
   const explicit = await request('PATCH', doctorPath, 200, { token: doctorToken, body: { isAvailable: false } });
   assert.equal(explicit.data.isAvailable, false);
@@ -137,6 +150,9 @@ test('MediSlot HTTP smoke test against MongoDB', { timeout: 30000 }, async (t) =
   assert.equal(refreshed.headers.get('x-cache'), 'MISS');
   assert.equal(refreshed.data.find((doctor) => doctor._id === aro._id).isAvailable, false);
   assert.equal((await request('PATCH', doctorPath, 200, { token: doctorToken })).data.isAvailable, true);
+  const toggles = await Promise.all([1, 2].map(() => request('PATCH', doctorPath, 200, { token: doctorToken })));
+  assert.deepEqual(toggles.map(({ data }) => data.isAvailable).sort(), [false, true]);
+  assert.equal((await Doctor.findById(aro._id)).isAvailable, true);
   const staleDoctors = await Doctor.find().lean();
   let releaseRead;
   let notifyRead;
@@ -170,7 +186,8 @@ test('MediSlot HTTP smoke test against MongoDB', { timeout: 30000 }, async (t) =
   const lookup = t.mock.method(Doctor, 'findById');
   try {
     for (const invalid of [
-      { date: '2099-02-30' }, { date: '2000-01-01' }, { doctorId: 'invalid' },
+      { date: '2099-02-30' }, { date: '2100-02-29' }, { date: '2099-2-03' },
+      { date: '2099-02-03T00:00:00Z' }, { date: '2000-01-01' }, { doctorId: 'invalid' },
       { timeSlot: '08:00' }, { visitType: false },
     ]) await book(400, { ...valid, ...invalid });
     assert.equal(lookup.mock.callCount(), 0);
@@ -273,14 +290,34 @@ test('MediSlot HTTP smoke test against MongoDB', { timeout: 30000 }, async (t) =
   await book(201, { ...valid, timeSlot: '11:00' });
   await setTimeout(20);
   assert.equal(logs.filter(line => line === '[REMINDER] Processing failed').length, ++logCount);
-  const unexpected = t.mock.method(Appointment, 'create', async () => {
-    throw Object.assign(new Error(password), { code: 11000, keyPattern: { unexpected: 1 } });
-  });
+  const finalSlot = { ...valid, timeSlot: '11:30' };
+  for (const { keyPattern, status, attempts, message } of [
+    { keyPattern: { appointmentNo: 1 }, status: 500, attempts: 3, message: 'Internal server error' },
+    { keyPattern: { doctorId: 1, date: 1, timeSlot: 1 }, status: 409, attempts: 1, message: 'Time slot already booked' },
+    { keyPattern: { appointmentNo: 1, doctorId: 1 }, status: 500, attempts: 1, message: 'Internal server error' },
+    { keyPattern: { email: 1, doctorId: 1 }, status: 500, attempts: 1, message: 'Internal server error' },
+  ]) {
+    const duplicate = t.mock.method(Appointment, 'create', async () => {
+      throw Object.assign(new Error(password), { code: 11000, keyPattern, keyValue: { secret: token } });
+    });
+    try {
+      assert.deepEqual((await book(status, finalSlot)).result, { success: false, message });
+      assert.equal(duplicate.mock.callCount(), attempts);
+    } finally {
+      duplicate.mock.restore();
+    }
+  }
+  const rejected = new mongoose.Error.ValidationError();
+  rejected.addError('status', new mongoose.Error.ValidatorError({
+    path: 'status', type: 'enum', value: token, message: 'Invalid status: {VALUE}',
+  }));
+  const invalid = t.mock.method(Appointment, 'create', async () => { throw rejected; });
   try {
-    const failure = await book(500, { ...valid, timeSlot: '11:30' });
-    assert.deepEqual(failure.result, { success: false, message: 'Internal server error' });
+    assert.deepEqual((await book(400, finalSlot)).result, {
+      success: false, message: 'Validation failed', errors: ['Invalid field value'],
+    });
   } finally {
-    unexpected.mock.restore();
+    invalid.mock.restore();
   }
   for (const secret of [password, token, doctorToken, withHash.password, process.env.JWT_SECRET]) {
     assert.ok(!logs.some(line => line.includes(secret)));

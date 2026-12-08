@@ -11,7 +11,7 @@ const WORKFLOW_STAGES = [
   {
     key: 'checked-in',
     title: 'Checked-in',
-    description: 'Patient arrival is confirmed at the clinic reception or video lobby.',
+    description: 'Patient arrival is confirmed at clinic reception or check-in.',
   },
   {
     key: 'in-consultation',
@@ -38,7 +38,7 @@ export default function DoctorPanel() {
               Doctor Workspace
             </h1>
             <p className="ms-text-secondary mb-0">
-              Welcome, {user?.name || 'Doctor'}. Manage consultation workflow and availability.
+              Welcome, {user?.name || 'Doctor'}. Review consultation workflow and status rules.
             </p>
           </div>
 
@@ -62,7 +62,7 @@ export default function DoctorPanel() {
               <div key={stage.key} className="col-sm-6 col-lg-3 d-flex align-items-center gap-2">
                 <div className="ms-workflow-step flex-grow-1 h-100 flex-column align-items-start">
                   <div className="d-flex align-items-center justify-content-between w-100">
-                    <span className="fw-bold small" style={{ color: '#0F766E' }}>
+                    <span className="fw-bold small" style={{ color: '#115E59' }}>
                       Step {idx + 1}: {stage.title}
                     </span>
                     <CheckCircle2 size={16} className="ms-text-primary" aria-hidden="true" />

@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
+  Info,
   MapPin,
   Stethoscope,
   Video,
@@ -23,17 +24,26 @@ const ALLOWED_SLOTS = [
   '12:30',
 ];
 
-function getLocalTodayDate() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+function getClinicTodayDate() {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  } catch {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
 }
 
 export default function BookAppointmentPage() {
   const { token } = useAuth();
-  const minDate = getLocalTodayDate();
+  const minDate = getClinicTodayDate();
 
   const [doctors, setDoctors] = useState([]);
   const [loadingDoctors, setLoadingDoctors] = useState(true);
@@ -46,16 +56,20 @@ export default function BookAppointmentPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [bookedAppointment, setBookedAppointment] = useState(null);
+  const [bookedConfirmation, setBookedConfirmation] = useState(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
 
     async function fetchDoctors() {
       setLoadingDoctors(true);
       setDoctorsError('');
       try {
-        const res = await apiRequest('/doctors', { token });
+        const res = await apiRequest('/doctors', {
+          token,
+          signal: controller.signal,
+        });
         if (!active) return;
         const list = Array.isArray(res.data) ? res.data : [];
         setDoctors(list);
@@ -64,7 +78,7 @@ export default function BookAppointmentPage() {
           setDoctorId(firstAvailable._id);
         }
       } catch (err) {
-        if (!active) return;
+        if (!active || err.name === 'AbortError') return;
         setDoctorsError(err.message || 'Unable to load doctors. Please try again.');
       } finally {
         if (active) {
@@ -76,6 +90,7 @@ export default function BookAppointmentPage() {
     fetchDoctors();
     return () => {
       active = false;
+      controller.abort();
     };
   }, [token]);
 
@@ -94,21 +109,27 @@ export default function BookAppointmentPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitError('');
-    setBookedAppointment(null);
+    setBookedConfirmation(null);
 
     if (!selectedDoctor || !selectedDoctor.isAvailable) {
-      setSubmitError('Please select an available doctor.');
+      setSubmitError('Select an available doctor before confirming.');
       return;
     }
-    if (!date) {
-      setSubmitError('Please select an appointment date.');
+    if (!date || date < minDate) {
+      setSubmitError(`Select an appointment date on or after ${minDate}.`);
       return;
     }
     if (!timeSlot) {
-      setSubmitError('Please select a time slot.');
+      setSubmitError('Select a preferred time slot.');
       return;
     }
+
+    const submittedDoctorName = selectedDoctor.name;
+    const submittedDate = date;
+    const submittedSlot = timeSlot;
+    const submittedVisitType = visitType;
 
     setSubmitting(true);
     try {
@@ -117,12 +138,23 @@ export default function BookAppointmentPage() {
         token,
         body: {
           doctorId: selectedDoctor._id,
-          date,
-          timeSlot,
-          visitType,
+          date: submittedDate,
+          timeSlot: submittedSlot,
+          visitType: submittedVisitType,
         },
       });
-      setBookedAppointment(res.data);
+      const created = res.data || {};
+      if (!created.appointmentNo) {
+        throw new Error('Server confirmed booking without an appointment number.');
+      }
+      setBookedConfirmation({
+        appointmentNo: created.appointmentNo,
+        doctorName: submittedDoctorName,
+        date: submittedDate,
+        timeSlot: created.timeSlot || submittedSlot,
+        visitType: created.visitType || submittedVisitType,
+        fee: typeof created.fee === 'number' ? created.fee : payableFee,
+      });
     } catch (err) {
       setSubmitError(err.message || 'Unable to book appointment. Please try again.');
     } finally {
@@ -139,13 +171,13 @@ export default function BookAppointmentPage() {
             Book an Appointment
           </h1>
           <p className="ms-text-secondary mb-0">
-            Select an available specialist, date, time slot, and consultation mode.
+            Choose an available specialist, clinic date, time slot, and visit mode.
           </p>
         </div>
 
         {loadingDoctors ? (
-          <div className="ms-card p-4 text-center">
-            <div className="spinner-border text-success mb-2" role="status" aria-hidden="true" />
+          <div className="ms-card p-4 text-center" role="status" aria-live="polite">
+            <div className="spinner-border text-success mb-2" aria-hidden="true" />
             <p className="mb-0 ms-text-secondary">Loading clinic specialists…</p>
           </div>
         ) : doctorsError ? (
@@ -157,21 +189,23 @@ export default function BookAppointmentPage() {
             {/* Left Column: Booking Form */}
             <div className="col-lg-7">
               <div className="ms-card p-3 p-sm-4">
-                {bookedAppointment && (
-                  <div className="alert alert-success mb-4" role="status">
+                {bookedConfirmation && (
+                  <div className="alert alert-success mb-4" role="status" aria-live="polite">
                     <div className="d-flex align-items-start gap-2">
                       <CheckCircle2 size={20} className="flex-shrink-0 mt-1" aria-hidden="true" />
                       <div>
-                        <div className="fw-bold">
-                          Appointment Confirmed — #{bookedAppointment.appointmentNo}
+                        <div className="fw-bold ms-appt-no">
+                          Appointment Confirmed — #{bookedConfirmation.appointmentNo}
                         </div>
                         <p className="small mb-2">
-                          Your {visitType} consultation with {selectedDoctor?.name} is scheduled for{' '}
-                          {date} at {timeSlot}.
+                          Your {bookedConfirmation.visitType} consultation with{' '}
+                          {bookedConfirmation.doctorName} is scheduled for{' '}
+                          {bookedConfirmation.date} at {bookedConfirmation.timeSlot} (Fee: ₹
+                          {bookedConfirmation.fee}).
                         </p>
                         <Link
                           to="/my-appointments"
-                          className="btn btn-sm btn-ms-primary text-decoration-none"
+                          className="btn btn-sm btn-ms-primary text-decoration-none d-inline-flex align-items-center"
                         >
                           View My Appointments
                         </Link>
@@ -181,7 +215,7 @@ export default function BookAppointmentPage() {
                 )}
 
                 {submitError && (
-                  <div className="alert alert-danger mb-4" role="alert">
+                  <div className="alert alert-danger mb-4" role="alert" aria-live="assertive">
                     {submitError}
                   </div>
                 )}
@@ -197,6 +231,7 @@ export default function BookAppointmentPage() {
                       className="form-select"
                       value={doctorId}
                       onChange={(e) => setDoctorId(e.target.value)}
+                      disabled={submitting}
                       required
                     >
                       <option value="" disabled>
@@ -214,14 +249,14 @@ export default function BookAppointmentPage() {
                       ))}
                     </select>
                     <div className="form-text">
-                      Unavailable doctors cannot be selected for new bookings.
+                      Unavailable doctors are disabled and cannot be booked.
                     </div>
                   </div>
 
                   {/* Date */}
                   <div className="mb-4">
                     <label htmlFor="appointment-date" className="form-label fw-semibold">
-                      2. Select Date
+                      2. Select Clinic Date
                     </label>
                     <input
                       id="appointment-date"
@@ -230,12 +265,16 @@ export default function BookAppointmentPage() {
                       min={minDate}
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
+                      disabled={submitting}
                       required
                     />
+                    <div className="form-text">
+                      Clinic calendar uses Asia/Kolkata (earliest selectable date: {minDate}).
+                    </div>
                   </div>
 
                   {/* Time Slot */}
-                  <fieldset className="mb-4">
+                  <fieldset className="mb-4" disabled={submitting}>
                     <legend className="form-label fw-semibold fs-6 mb-2">
                       3. Choose Time Slot
                     </legend>
@@ -261,10 +300,14 @@ export default function BookAppointmentPage() {
                         );
                       })}
                     </div>
+                    <div className="form-text d-flex align-items-center gap-1 mt-2">
+                      <Info size={14} className="flex-shrink-0" aria-hidden="true" />
+                      <span>Final slot availability is confirmed by the clinic server upon submission.</span>
+                    </div>
                   </fieldset>
 
                   {/* Visit Type */}
-                  <fieldset className="mb-4">
+                  <fieldset className="mb-4" disabled={submitting}>
                     <legend className="form-label fw-semibold fs-6 mb-2">
                       4. Visit Type
                     </legend>
@@ -284,12 +327,12 @@ export default function BookAppointmentPage() {
                             className="visually-hidden"
                           />
                           <MapPin size={18} aria-hidden="true" />
-                          <div className="text-start">
-                            <div className="fw-semibold small">In-Person</div>
-                            <div className="ms-text-secondary" style={{ fontSize: '0.75rem' }}>
+                          <span className="text-start">
+                            <span className="fw-semibold small d-block">In-Person</span>
+                            <span className="ms-text-secondary d-block" style={{ fontSize: '0.75rem' }}>
                               Standard clinic visit
-                            </div>
-                          </div>
+                            </span>
+                          </span>
                         </label>
                       </div>
                       <div className="col-sm-6">
@@ -307,12 +350,12 @@ export default function BookAppointmentPage() {
                             className="visually-hidden"
                           />
                           <Video size={18} aria-hidden="true" />
-                          <div className="text-start">
-                            <div className="fw-semibold small">Video Consultation</div>
-                            <div style={{ fontSize: '0.75rem', color: '#0F766E' }}>
-                              20% online discount
-                            </div>
-                          </div>
+                          <span className="text-start">
+                            <span className="fw-semibold small d-block">Video Consultation</span>
+                            <span className="d-block" style={{ fontSize: '0.75rem', color: '#115E59' }}>
+                              20% fee discount
+                            </span>
+                          </span>
                         </label>
                       </div>
                     </div>
@@ -323,7 +366,7 @@ export default function BookAppointmentPage() {
                     className="btn btn-ms-primary w-100"
                     disabled={submitting || !selectedDoctor || !selectedDoctor.isAvailable}
                   >
-                    {submitting ? 'Confirming Booking…' : 'Confirm Appointment'}
+                    {submitting ? 'Confirming Appointment…' : 'Confirm Appointment'}
                   </button>
                 </form>
               </div>
@@ -371,7 +414,7 @@ export default function BookAppointmentPage() {
                       </div>
 
                       {visitType === 'video' && (
-                        <div className="d-flex justify-content-between" style={{ color: '#0F766E' }}>
+                        <div className="d-flex justify-content-between fw-medium" style={{ color: '#115E59' }}>
                           <span>Video consultation discount (20%)</span>
                           <span>-₹{videoDiscount}</span>
                         </div>
@@ -382,11 +425,14 @@ export default function BookAppointmentPage() {
                           Payable fee: ₹{payableFee}
                         </span>
                       </div>
+                      <p className="ms-text-secondary mb-0" style={{ fontSize: '0.76rem' }}>
+                        No online payment is collected here; the clinic records the final fee on confirmation.
+                      </p>
                     </div>
                   </>
                 ) : (
                   <p className="ms-text-secondary small mb-0">
-                    Select an available doctor to see consultation details and live fee calculation.
+                    Select an available doctor to see consultation details and fee calculation.
                   </p>
                 )}
               </aside>

@@ -121,10 +121,10 @@ It uses standard HTTP verbs (`GET`, `POST`, `PATCH`) and semantic status codes (
 
 | Build Variant | Main JS Bundle | Raw Size | Gzip Size | `DoctorPanel` Chunk |
 |---|---|---|---|---|
-| Before (Static import) | `dist/assets/index-ew7zFYZw.js` | `300.75 kB` | `93.57 kB` | Bundled in main |
-| After (`React.lazy`) | `dist/assets/index-Dx4mh2Zl.js` | `298.64 kB` | `93.37 kB` | `3.69 kB` raw / `1.38 kB` gzip |
+| Before (Static import) | `dist/assets/index-CrniT5zD.js` | `308.39 kB` | `95.59 kB` | Bundled in main |
+| After (`React.lazy`) | `dist/assets/index-CKjbQyII.js` | `306.29 kB` | `95.32 kB` | `3.68 kB` raw / `1.38 kB` gzip |
 
-`React.lazy` reduces the initial main JS bundle by `2.11 kB` (~`0.70%` raw) by moving `DoctorPanel` into a separate chunk loaded only for authenticated doctors; total application size does not decrease because the split adds chunk overhead.
+`React.lazy` reduces the initial main JS bundle by `2.10 kB` (~`0.68%` raw) by moving `DoctorPanel` into a separate chunk loaded only for authenticated doctors; total application size does not decrease because the split adds chunk overhead.
 
 ## Cache & Async Reminder Measurements (`GET /doctors`, `POST /appointments`)
 
@@ -160,7 +160,7 @@ Each Node.js process maintains an independent in-memory `node-cache` and process
 
 - `DoctorPanel` provides a role-guarded consultation workflow overview and API status-management summary rather than a full interactive doctor queue editor.
 - Doctor permissions are role-level (`doctor` role) rather than bound to individual `Doctor` documents.
-- MongoDB Compass UI and Chrome DevTools Slow 3G UI screenshots were not captured as desktop GUI images; verified MongoDB 8.2.3 driver JSON, isolated Chromium CDP traces, and log-viewer captures are included as supplementary evidence.
+- All 12 mandatory and supplementary examination screenshots (React UI, Chrome DevTools 3G Network, production build terminal, Postman Desktop 12.40.0, reminder console terminal, and MongoDB Compass documents/indexes) are captured under `evidence/`.
 
 ## Design References & Attribution
 

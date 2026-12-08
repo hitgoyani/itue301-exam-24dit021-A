@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { CalendarDays, Filter } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Filter } from 'lucide-react';
 import AppointmentCard from '../components/AppointmentCard';
 import NavBar from '../components/NavBar';
 import { useAuth } from '../context/AuthContext';
@@ -24,23 +24,30 @@ export default function MyAppointmentsPage() {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [cancellingNo, setCancellingNo] = useState(null);
+  const cancellingRef = useRef(false);
   const [cancelError, setCancelError] = useState('');
+  const [cancelSuccess, setCancelSuccess] = useState('');
 
   const [statusFilter, setStatusFilter] = useState('All');
   const [visitTypeFilter, setVisitTypeFilter] = useState('All');
 
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
 
     async function loadAppointments() {
       setLoading(true);
       setError('');
       try {
-        const res = await apiRequest('/appointments/my', { token });
+        const res = await apiRequest('/appointments/my', {
+          token,
+          signal: controller.signal,
+        });
         if (!active) return;
         setAppointments(Array.isArray(res.data) ? res.data : []);
       } catch (err) {
-        if (!active) return;
+        if (!active || err.name === 'AbortError') return;
         if (err.status === 401) {
           logout();
           navigate('/', { replace: true });
@@ -57,20 +64,25 @@ export default function MyAppointmentsPage() {
     loadAppointments();
     return () => {
       active = false;
+      controller.abort();
     };
   }, [token, logout, navigate]);
 
   const handleCancel = async (appointmentNo) => {
+    if (cancellingRef.current || cancellingNo !== null) return;
     setCancelError('');
+    setCancelSuccess('');
     const target = appointments.find((a) => a.appointmentNo === appointmentNo);
     if (!target) return;
 
+    cancellingRef.current = true;
+    setCancellingNo(appointmentNo);
     try {
       const res = await apiRequest(`/appointments/${target._id}/cancel`, {
         method: 'PATCH',
         token,
       });
-      const updated = res.data;
+      const updated = res.data || {};
 
       setAppointments((prev) =>
         prev.map((item) => {
@@ -86,6 +98,7 @@ export default function MyAppointmentsPage() {
           };
         })
       );
+      setCancelSuccess(`Appointment #${appointmentNo} has been cancelled.`);
     } catch (err) {
       if (err.status === 401) {
         logout();
@@ -93,6 +106,9 @@ export default function MyAppointmentsPage() {
         return;
       }
       setCancelError(err.message || 'Unable to cancel appointment. Please try again.');
+    } finally {
+      cancellingRef.current = false;
+      setCancellingNo(null);
     }
   };
 
@@ -130,13 +146,13 @@ export default function MyAppointmentsPage() {
         {!loading && !error && (
           <div className="row g-3 mb-4">
             <div className="col-4">
-              <div className="ms-card p-3">
+              <div className="ms-card p-3 h-100">
                 <div className="ms-text-secondary small">Total</div>
                 <div className="h4 fw-bold mb-0">{totalCount}</div>
               </div>
             </div>
             <div className="col-4">
-              <div className="ms-card p-3">
+              <div className="ms-card p-3 h-100">
                 <div className="ms-text-secondary small">Active Booked</div>
                 <div className="h4 fw-bold mb-0" style={{ color: '#1E40AF' }}>
                   {bookedCount}
@@ -144,7 +160,7 @@ export default function MyAppointmentsPage() {
               </div>
             </div>
             <div className="col-4">
-              <div className="ms-card p-3">
+              <div className="ms-card p-3 h-100">
                 <div className="ms-text-secondary small">Video Visits</div>
                 <div className="h4 fw-bold mb-0" style={{ color: '#0F766E' }}>
                   {videoCount}
@@ -198,6 +214,8 @@ export default function MyAppointmentsPage() {
               <button
                 type="button"
                 className="btn btn-ms-outline w-100"
+                style={{ minHeight: 44 }}
+                disabled={statusFilter === 'All' && visitTypeFilter === 'All'}
                 onClick={() => {
                   setStatusFilter('All');
                   setVisitTypeFilter('All');
@@ -209,15 +227,22 @@ export default function MyAppointmentsPage() {
           </div>
         </section>
 
+        {cancelSuccess && (
+          <div className="alert alert-success d-flex align-items-center gap-2 mb-4" role="status" aria-live="polite">
+            <CheckCircle2 size={18} className="flex-shrink-0" aria-hidden="true" />
+            <span>{cancelSuccess}</span>
+          </div>
+        )}
+
         {cancelError && (
-          <div className="alert alert-danger mb-4" role="alert">
+          <div className="alert alert-danger mb-4" role="alert" aria-live="assertive">
             {cancelError}
           </div>
         )}
 
         {loading ? (
-          <div className="ms-card p-5 text-center">
-            <div className="spinner-border text-success mb-2" role="status" aria-hidden="true" />
+          <div className="ms-card p-5 text-center" role="status" aria-live="polite">
+            <div className="spinner-border text-success mb-2" aria-hidden="true" />
             <p className="mb-0 ms-text-secondary">Loading your appointments…</p>
           </div>
         ) : error ? (
@@ -232,10 +257,21 @@ export default function MyAppointmentsPage() {
                 ? 'You have not booked any appointments yet.'
                 : 'No appointments match the selected filters.'}
             </p>
-            {appointments.length === 0 && (
-              <Link to="/book" className="btn btn-ms-primary text-decoration-none">
+            {appointments.length === 0 ? (
+              <Link to="/book" className="btn btn-ms-primary text-decoration-none d-inline-flex align-items-center">
                 Book Your First Appointment
               </Link>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-ms-outline"
+                onClick={() => {
+                  setStatusFilter('All');
+                  setVisitTypeFilter('All');
+                }}
+              >
+                Show All Appointments
+              </button>
             )}
           </div>
         ) : (
@@ -251,6 +287,7 @@ export default function MyAppointmentsPage() {
                   status={appt.status}
                   fee={appt.fee}
                   onCancel={handleCancel}
+                  isCancelling={cancellingNo === appt.appointmentNo}
                 />
               </div>
             ))}

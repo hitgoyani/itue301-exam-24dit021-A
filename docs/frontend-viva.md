@@ -15,8 +15,8 @@
 - **Fetch API & Bearer Auth:** `utils/api.js` wraps native `fetch`, attaches `Authorization: Bearer <token>`, preserves HTTP `status` in `ApiError`, and triggers `logout()` on `401` for protected calls (excluding `/auth/*` so wrong passwords don't loop).
 - **Client-Side Filtering:** `MyAppointmentsPage.jsx` filters the already-fetched `appointments` array by `statusFilter` and `visitTypeFilter` in memory without issuing another `GET /appointments/my` request.
 - **Immutable State Updates & Cancel Without Re-Fetch:** `handleCancel` in `MyAppointmentsPage.jsx` calls `PATCH /appointments/:id/cancel` and updates only the matching item via `prev.map(...)`, preserving the populated `doctorId` object without a full GET re-fetch.
-- **`React.lazy`, `Suspense` & Code Splitting:** `App.jsx` declares `const DoctorPanel = React.lazy(() => import('./pages/DoctorPanel'))` at module scope and wraps it in `<Suspense fallback={...}>`. Vite splits `DoctorPanel` into its own chunk (`DoctorPanel-CWU3NXk6.js`, 3.69 kB raw). Because `ProtectedRoute` wraps `Suspense`, unauthenticated or patient users never download the doctor chunk.
-- **Development vs. Production Builds:** Dev (`npm run dev`) serves unbundled ESM for instant HMR; Production (`npm run build`) minifies, tree-shakes, and splits chunks (`index-Dx4mh2Zl.js` 298.64 kB raw / 93.37 kB gzip + `DoctorPanel-CWU3NXk6.js` 3.69 kB raw / 1.38 kB gzip).
+- **`React.lazy`, `Suspense` & Code Splitting:** `App.jsx` declares `const DoctorPanel = React.lazy(() => import('./pages/DoctorPanel'))` at module scope and wraps it in `<Suspense fallback={...}>`. Vite splits `DoctorPanel` into its own chunk (`DoctorPanel-BpDcA8UK.js`, 3.68 kB raw). Because `ProtectedRoute` wraps `Suspense`, unauthenticated or patient users never download the doctor chunk.
+- **Development vs. Production Builds:** Dev (`npm run dev`) serves unbundled ESM for instant HMR; Production (`npm run build`) minifies, tree-shakes, and splits chunks (`index-CKjbQyII.js` 306.29 kB raw / 95.32 kB gzip + `DoctorPanel-BpDcA8UK.js` 3.68 kB raw / 1.38 kB gzip).
 
 ---
 
@@ -45,7 +45,7 @@
 11. **Why is `ProtectedRoute` placed outside `<Suspense>` for `DoctorPanel`?**  
     So unauthorized users are redirected before `DoctorPanel` is rendered, preventing the browser from even requesting the lazy chunk.
 12. **Did `React.lazy` reduce the total app size?**  
-    No—it reduced the *initial* main JS bundle by 2.11 kB (~0.70%, from 300.75 kB to 298.64 kB raw) by moving `DoctorPanel` into a separate 3.69 kB chunk loaded on demand.
+    No—it reduced the *initial* main JS bundle by 2.10 kB (~0.68%, from 308.39 kB to 306.29 kB raw) by moving `DoctorPanel` into a separate 3.68 kB chunk loaded on demand.
 13. **Why did you use `React.lazy` at module scope instead of inside `App()`?**  
     Declaring `React.lazy` inside a component would recreate the lazy wrapper on every render, resetting component state and re-triggering Suspense.
 14. **How do you handle a 409 double-booking conflict?**  
