@@ -1,0 +1,700 @@
+{
+  "info": {
+    "name": "MediSlot Set B evidence",
+    "description": "Use a private local environment with patientPassword and doctorPassword. Run 01–12 individually. See docs/postman-evidence-guide.md for screenshots and timing.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "doctorEmail",
+      "value": "doctor@medislot.example",
+      "type": "string"
+    },
+    {
+      "key": "doctorPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "patientPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "patientEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "patientToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "doctorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "doctorId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "appointmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "appointmentNo",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookingDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "timeSlot",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "currentAvailability",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "statusAppointmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "nextStatus",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "validationEmail",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Register Patient",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('patientEmail', 'postman-' + Date.now() + '@medislot.example');",
+              "pm.environment.unset('statusAppointmentId');",
+              "pm.environment.unset('appointmentId');",
+              "pm.environment.unset('appointmentNo');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "  const json = pm.response.json();",
+              "  pm.test('Structured success flag', () => pm.expect(json.success).to.eql(true));",
+              "  pm.test('Patient role and safe response', () => {",
+              "    pm.expect(json.data.role).to.eql('patient');",
+              "    pm.expect(json.data).not.to.have.property('password');",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "description": "Creates a fresh fictional patient and resets the booking workflow.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"MediSlot Postman Patient\",\n  \"email\": \"{{patientEmail}}\",\n  \"phone\": \"9000000122\",\n  \"password\": \"{{patientPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "02 Login Patient",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const json = pm.response.json();",
+              "  pm.test('Structured success flag', () => pm.expect(json.success).to.eql(true));",
+              "  pm.environment.set('patientToken', json.data.token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{patientEmail}}\",\n  \"password\": \"{{patientPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "03 Login Doctor",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const json = pm.response.json();",
+              "  pm.test('Structured success flag', () => pm.expect(json.success).to.eql(true));",
+              "  pm.environment.set('doctorToken', json.data.token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{doctorEmail}}\",\n  \"password\": \"{{doctorPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "04 List Doctors — MISS",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.environment.get('timingMode') !== 'true') {",
+              "const base = pm.variables.get('baseUrl');",
+              "const requested = pm.environment.get('doctorId');",
+              "const auth = { Authorization: 'Bearer ' + pm.environment.get('doctorToken'), 'Content-Type': 'application/json' };",
+              "function stop(message) {",
+              "  console.error(message);",
+              "  pm.execution.skipRequest();",
+              "}",
+              "pm.sendRequest(base + '/doctors', (error, response) => {",
+              "  if (error || response.code !== 200) return stop('Could not list doctors');",
+              "  const doctors = response.json().data;",
+              "  const doctor = doctors.find(row => row._id === requested && row.isAvailable) ||",
+              "    doctors.find(row => row.isAvailable);",
+              "  if (!doctor) return stop('No available doctor found');",
+              "  pm.environment.set('doctorId', doctor._id);",
+              "  pm.environment.set('currentAvailability', String(doctor.isAvailable));",
+              "  pm.sendRequest({",
+              "    url: base + '/doctors/' + doctor._id, method: 'PATCH', header: auth,",
+              "    body: { mode: 'raw', raw: JSON.stringify({ isAvailable: doctor.isAvailable }) },",
+              "  }, (error, response) => {",
+              "    if (error || response.code !== 200) stop('Cache invalidation failed. Run 03 Login Doctor first.');",
+              "  });",
+              "});",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const json = pm.response.json();",
+              "  pm.test('Structured success flag', () => pm.expect(json.success).to.eql(true));",
+              "  pm.test('X-Cache MISS', () => pm.expect(pm.response.headers.get('X-Cache')).to.eql('MISS'));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/doctors",
+        "description": "A pre-request script invalidates the backend cache by PATCHing the current availability. See the guide for the timing mode that skips this pre-request."
+      }
+    },
+    {
+      "name": "05 List Doctors — HIT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const json = pm.response.json();",
+              "  pm.test('Structured success flag', () => pm.expect(json.success).to.eql(true));",
+              "  pm.test('X-Cache HIT', () => pm.expect(pm.response.headers.get('X-Cache')).to.eql('HIT'));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/doctors",
+        "description": "Send immediately after 04."
+      }
+    },
+    {
+      "name": "06 Book Appointment — 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const days = 30 + Math.floor(Math.random() * 365);",
+              "const date = new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);",
+              "const slots = ['09:00','09:30','10:00','10:30','11:00','11:30','12:00','12:30'];",
+              "pm.environment.set('bookingDate', date);",
+              "pm.environment.set('timeSlot', slots[Math.floor(Math.random() * slots.length)]);",
+              "pm.environment.unset('statusAppointmentId');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "  const json = pm.response.json();",
+              "  pm.test('Structured success flag', () => pm.expect(json.success).to.eql(true));",
+              "  pm.environment.set('appointmentId', json.data._id);",
+              "  pm.environment.set('appointmentNo', json.data.appointmentNo);",
+              "  pm.test('Booked video appointment', () => {",
+              "    pm.expect(json.data.status).to.eql('booked');",
+              "    pm.expect(json.data.visitType).to.eql('video');",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/appointments",
+        "description": "Chooses a random future date and slot each time. If it returns 409, send 06 again before running 07.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{patientToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"date\": \"{{bookingDate}}\",\n  \"timeSlot\": \"{{timeSlot}}\",\n  \"visitType\": \"video\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "07 Duplicate Booking — 409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+              "if (pm.response.code === 409) {",
+              "  const json = pm.response.json();",
+              "  pm.test('Structured success flag', () => pm.expect(json.success).to.eql(false));",
+              "  pm.test('Slot conflict', () => pm.expect(json.message).to.eql('Time slot already booked'));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/appointments",
+        "description": "",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{patientToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"date\": \"{{bookingDate}}\",\n  \"timeSlot\": \"{{timeSlot}}\",\n  \"visitType\": \"video\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "08 My Appointments",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const json = pm.response.json();",
+              "  pm.test('Structured success flag', () => pm.expect(json.success).to.eql(true));",
+              "  const saved = json.data.find(row => row._id === pm.environment.get('appointmentId'));",
+              "  pm.test('Saved appointment and populated doctor', () => {",
+              "    pm.expect(saved).to.be.an('object');",
+              "    pm.expect(saved.doctorId).to.have.property('name');",
+              "    pm.expect(saved.doctorId).to.have.property('specialization');",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/appointments/my",
+        "description": "",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{patientToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "09 Cancel Appointment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const json = pm.response.json();",
+              "  pm.test('Structured success flag', () => pm.expect(json.success).to.eql(true));",
+              "  pm.test('Cancelled', () => pm.expect(json.data.status).to.eql('cancelled'));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "{{baseUrl}}/appointments/{{appointmentId}}/cancel",
+        "description": "",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{patientToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "10 Update Appointment Status",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('statusAppointmentId')) {",
+              "  const base = pm.variables.get('baseUrl');",
+              "  pm.sendRequest({",
+              "    url: base + '/appointments', method: 'POST',",
+              "    header: { Authorization: 'Bearer ' + pm.environment.get('patientToken'), 'Content-Type': 'application/json' },",
+              "    body: { mode: 'raw', raw: JSON.stringify({",
+              "      doctorId: pm.environment.get('doctorId'), date: pm.environment.get('bookingDate'),",
+              "      timeSlot: pm.environment.get('timeSlot'), visitType: 'in-person',",
+              "    }) },",
+              "  }, (error, response) => {",
+              "    if (error || response.code !== 201) {",
+              "      console.error('Could not rebook the released slot. Run 09 Cancel Appointment first.');",
+              "      return pm.execution.skipRequest();",
+              "    }",
+              "    pm.environment.set('statusAppointmentId', response.json().data._id);",
+              "    pm.environment.set('nextStatus', 'checked-in');",
+              "  });",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const json = pm.response.json();",
+              "  pm.test('Structured success flag', () => pm.expect(json.success).to.eql(true));",
+              "  pm.test('Status advanced', () => pm.expect(json.data.status).to.eql(pm.environment.get('nextStatus')));",
+              "  const next = { 'checked-in': 'in-consultation', 'in-consultation': 'completed' }[json.data.status];",
+              "  if (next) pm.environment.set('nextStatus', next);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/appointments/{{statusAppointmentId}}/status",
+        "description": "First send rebooks the released slot and checks in the new appointment. Send twice more for in-consultation and completed.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{doctorToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"{{nextStatus}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "11 Update Doctor Availability",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const base = pm.variables.get('baseUrl');",
+              "const requested = pm.environment.get('doctorId');",
+              "const auth = { Authorization: 'Bearer ' + pm.environment.get('doctorToken'), 'Content-Type': 'application/json' };",
+              "function stop(message) {",
+              "  console.error(message);",
+              "  pm.execution.skipRequest();",
+              "}",
+              "pm.sendRequest(base + '/doctors', (error, response) => {",
+              "  if (error || response.code !== 200) return stop('Could not list doctors');",
+              "  const doctors = response.json().data;",
+              "  const doctor = doctors.find(row => row._id === requested && row.isAvailable) ||",
+              "    doctors.find(row => row.isAvailable);",
+              "  if (!doctor) return stop('No available doctor found');",
+              "  pm.environment.set('doctorId', doctor._id);",
+              "  pm.environment.set('currentAvailability', String(doctor.isAvailable));",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const json = pm.response.json();",
+              "  pm.test('Structured success flag', () => pm.expect(json.success).to.eql(true));",
+              "  pm.test('Availability retained and cache invalidated', () => {",
+              "    pm.expect(String(json.data.isAvailable)).to.eql(pm.environment.get('currentAvailability'));",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/doctors/{{doctorId}}",
+        "description": "Sends the doctor's current boolean to invalidate the cache without changing demo availability.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{doctorToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isAvailable\": {{currentAvailability}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "12 Database Validation Error",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('validationEmail', 'validation-' + Date.now() + '@medislot.example');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "if (pm.response.code === 400) {",
+              "  const json = pm.response.json();",
+              "  pm.test('Structured success flag', () => pm.expect(json.success).to.eql(false));",
+              "  pm.test('Mongoose phone validator', () => {",
+              "    pm.expect(json.message).to.eql('Validation failed');",
+              "    pm.expect(json.errors).to.include('Phone must contain exactly 10 digits');",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "description": "Phone is a nonempty string and passes the controller shape check. Mongoose rejects it during User.create().",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"MediSlot Postman Patient\",\n  \"email\": \"{{validationEmail}}\",\n  \"phone\": \"123\",\n  \"password\": \"{{patientPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

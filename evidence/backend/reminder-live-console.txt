@@ -1,0 +1,8 @@
+MediSlot | actual backend console excerpt | localhost:5000
+
+[POST] [/api/v1/appointments] [201] [4.27 ms]
+2026-12-08T08:27:38.451Z [REMINDER] start MS1796718458448911158
+2026-12-08T08:27:40.456Z [REMINDER] done MS1796718458448911158
+
+Reminder elapsed: 2,005 ms. Client HTTP 201 with response body: 16.165 ms.
+The HTTP 201 completion line precedes REMINDER done.

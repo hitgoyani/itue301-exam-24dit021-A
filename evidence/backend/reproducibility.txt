@@ -1,0 +1,9 @@
+
+added 105 packages in 3s
+
+> medislot-backend@1.0.0 seed
+> node scripts/seed.js
+
+[SEED] Three doctor fixtures and doctor@medislot.example ready on MongoDB 8.2.3.
+[STARTUP] npm start returned HTTP 200 on an isolated port with all three seeds and the verified slot index
+[STARTUP] node server.js returned HTTP 200 on an isolated port with all three seeds and the verified slot index

@@ -1,0 +1,6 @@
+[GIT] git ls-files --others --exclude-standard against isolated Git metadata and the actual workspace
+[GIT] 66 candidate paths checked; no candidate greater than 1 MiB
+[GIT] All 8 sensitive or generated sample paths ignored; environment examples, lockfile and collection retained
+[SECRETS] Checked known local backend and evidence-patient credentials plus JWT, authenticated MongoDB URI, private-key and GitHub-token patterns
+[SECRETS] No matches among candidate text files; Postman password and token defaults are blank
+[GIT] Candidate audit only; no workspace index or history was created or modified

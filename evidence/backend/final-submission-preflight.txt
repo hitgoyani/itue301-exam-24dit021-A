@@ -1,0 +1,3 @@
+[PDF] Parsed text and OCR checked for 3 rendered page(s)
+[AUDIT] 80 candidate paths, 6 evidence image(s) OCR checked, no matches for known secrets or credential patterns
+Preflight complete. Git index, commits and remote are untouched.

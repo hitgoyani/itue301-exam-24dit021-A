@@ -1,0 +1,14 @@
+# MediSlot desktop evidence handoff
+
+The source checkpoint is public on `main` at [dbb5b414aa82fff3a8789031ea2ceb6887324816](https://github.com/hitgoyani/itue301-exam-24dit021-A/commit/dbb5b414aa82fff3a8789031ea2ceb6887324816). The local and anonymous remote refs matched. Anonymous HTTP requests returned 200 for `backend/server.js` and `frontend/src/App.jsx` at that commit. Antigravity marked the current README and report final in the [frontend handoff](frontend-handoff.md).
+
+| Evidence | Verified result | Available artifact |
+|---|---|---|
+| Booking, conflict and mapped database error | HTTP 201, 409 and 400 from the live contract and the Postman collection runner. Postman Desktop was absent. The vendor download and WinGet install stalled. | [Newman run](../evidence/backend/postman-runner.txt) and [Mongoose response](../evidence/backend/mongodb-evidence.json) |
+| Cache headers and timings | Three Newman MISS/HIT pairs were 3/1, 3/2 and 5/2 ms. MISS mean 11/3 = 3.667 ms. HIT mean 5/3 = 1.667 ms. The mean dropped 54.55%. There are no Postman Desktop measurements. | [Timing tables and method](../evidence/backend/cache-measurements.md) |
+| Saved appointment and indexes | Live MongoDB verified appointment `MS1796717730449613746` in `medislot_24dit021.Appointment`. Compass 1.50.0 opened, but the desktop tool denied access to its window. | [Saved document and indexes](../evidence/backend/mongodb-evidence.json) |
+| Reminder order | Live booking finished HTTP 201 at 4.27 ms. The reminder completed 2,005 ms after its start. Snipping Tool's capture overlay could not be targeted. | [Console transcript](../evidence/backend/reminder-live-console.txt) and [Notepad view](../evidence/backend/reminder-console-log-viewer.jpg) |
+| Production build | Real Vite output listed `DoctorPanel-CWU3NXk6.js` at 3.69 kB raw and 1.38 kB gzip. The screenshot shows the existing console output in Notepad after removal of ANSI display escapes. | [Build transcript](../evidence/frontend/build-after.txt) and [Notepad view](../evidence/frontend/production-build-log-viewer.jpg) |
+| Chrome DevTools before and after | Prior isolated Chromium verification observed no DoctorPanel request before doctor navigation and a download after authorized navigation. The Chrome desktop target and browser origin approval were denied during this pass. | [Existing 18/18 browser verification](../evidence/frontend/e2e-verification.txt) |
+
+The [evidence manifest](../evidence/backend/evidence-manifest.md) distinguishes mandatory captures still outstanding from supplementary evidence. Both transcript screenshots are genuine Windows captures of the recorded text. Postman Desktop, Compass, terminal-window and Chrome DevTools screenshots remain outstanding. The fallback artifacts above can be included in the report with their existing labels.

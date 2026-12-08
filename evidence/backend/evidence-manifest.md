@@ -1,0 +1,26 @@
+# MediSlot backend evidence manifest
+
+Mandatory desktop captures are tracked separately from recorded CLI and database evidence. On the resumed pass Compass 1.50.0 was found and launched, but desktop access to its window was denied. Postman Desktop remained unavailable after stalled official vendor and Winget transfers. Chrome desktop access and browser origin authorization for the preview were denied. See the [desktop evidence handoff](../../docs/desktop-evidence-handoff.md) for the available alternatives and published checkpoint.
+
+| Filename | Task | What it demonstrates | Required | Actual result | Verification |
+|---|---|---|---|---|---|
+| `postman-booking-201.png` | 3–4 | A successful appointment booking in Postman Desktop | Mandatory | HTTP 201 independently verified in Newman | Desktop capture pending |
+| `postman-duplicate-409.png` | 3–4 | The same slot rejected by the API | Mandatory | HTTP 409 with the slot-conflict message in Newman | Desktop capture pending |
+| `postman-cache-miss.png`, `postman-cache-hit.png` | 5 | Doctors response headers after invalidation and reuse | Mandatory | MISS then HIT verified independently in Newman | Desktop capture pending |
+| `postman-cache-cycle-01-miss.png` through `postman-cache-cycle-03-hit.png` | 5 | Three independent desktop timing pairs | Mandatory | Postman Desktop times and averages remain unmeasured | Desktop capture unavailable |
+| `postman-database-validation-400.png` | 3–4 | Actual User schema validation error in Postman Desktop | Mandatory | HTTP 400 with Mongoose's ten-digit phone error independently verified | Desktop capture pending |
+| `compass-collections.png` | 3 | User, Doctor and Appointment collections | Requested | Exact names verified through the MongoDB driver | Compass capture pending |
+| `compass-saved-appointment.png` | 3–4 | An appointment written through the API | Mandatory | Appointment `MS1796717730449613746` verified in MongoDB | Compass capture pending |
+| `compass-appointment-indexes.png`, `compass-partial-unique-index.png` | 3–4 | History index and partial unique doctor/date/timeSlot index | Requested | Both observed in MongoDB index metadata | Compass capture pending |
+| [reminder-live-console.txt](reminder-live-console.txt) | 5 | New raw requestLogger and reminder lines from the running backend | Mandatory | HTTP 201 in **4.27 ms** before reminder finish; **2,005 ms** elapsed on reminder; client received body in **16.165 ms** | Verified against the live log for `MS1796718458448911158` |
+| `reminder-terminal.png` | 5 | Screenshot of the HTTP 201 and matching timestamped reminder lines | Mandatory | The three raw lines are available | Terminal capture pending |
+| [reminder-console-log-viewer.jpg](reminder-console-log-viewer.jpg) | 5 | Windows screenshot of the exact console lines in Notepad | Supplementary | Shows 201 at 4.27 ms, start, and done 2,005 ms later | Captured and visually verified in the text viewer |
+| [cache-measurements.md](cache-measurements.md) | 5 | Three Newman CLI pairs and three separate Node HTTP pairs | Supplementary | Newman pairs **3/1, 3/2, 5/2 ms**. Means **11/3 = 3.667 ms MISS**, **5/3 = 1.667 ms HIT**, **54.55%** lower. Node means **15.136 ms MISS**, **12.781 ms HIT**, **15.56%** lower. | Verified CLI measurements |
+| [postman-runner.txt](postman-runner.txt) | 3–5 | Execution of the Postman collection in Newman's runtime | Supplementary | 40 passing assertions, including 201, 409, cache headers and mapped 400 | Verified CLI run |
+| [mongodb-evidence.json](mongodb-evidence.json) | 3–4 | Driver-read appointment, collection names, actual indexes and mapped error | Supplementary | Document saved via API; the slot index has unique:true over booked, checked-in, in-consultation and completed | Verified directly from MongoDB 8.2.3 |
+| [reminder-evidence.txt](reminder-evidence.txt) | 5 | Earlier live reminder run | Supplementary | HTTP 201 in 5.63 ms; reminder completed in 2,001 ms | Verified historical capture |
+| [reliability-test.txt](reliability-test.txt) | 3–5 | Isolated automated endpoint and concurrency checks | Supplementary | Suite passed with zero failures or skips | Verified prior run |
+| [final-submission-preflight.txt](final-submission-preflight.txt) | Submission | Git candidate, document, screenshot and report checks | Supplementary | Candidate secret scan, image OCR, report render and text checks passed | Verified read-only run |
+| [production-build-log-viewer.jpg](../frontend/production-build-log-viewer.jpg) | Frontend | Real Vite output viewed in Notepad | Supplementary | Separate DoctorPanel chunk, 3.69 kB raw and 1.38 kB gzip | Captured and verified from the production-build transcript |
+| `../frontend/04-production-build.png` | Frontend | Separate DoctorPanel chunk in a terminal window | Mandatory | Existing output verifies the chunk; the exact terminal screenshot remains missing | Terminal capture unavailable |
+| `../frontend/05-network-before.png` and `../frontend/06-network-doctor.png` | Frontend | Chrome DevTools request list before and after authorized navigation under Slow 3G | Mandatory | Existing CDP evidence shows the chunk absent before navigation and loaded after | Desktop and browser access denied |

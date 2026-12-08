@@ -1,0 +1,7 @@
+Extracted verbatim from the running port-5000 backend console log.
+[POST] [/api/v1/appointments] [201] [5.63 ms]
+2026-12-08T08:15:30.451Z [REMINDER] start MS1796717730449613746
+2026-12-08T08:15:32.452Z [REMINDER] done MS1796717730449613746
+
+Reminder timestamp difference: 2001 ms. Client HTTP 201 with body: 10.486 ms.
+The HTTP 201 finish log precedes reminder completion.

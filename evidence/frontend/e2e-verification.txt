@@ -1,0 +1,26 @@
+MediSlot Frontend Browser E2E Verification (2026-12-08T08:24:09.128Z)
+Target: http://localhost:4173 -> http://localhost:5000/api/v1
+Console/Runtime Exceptions: 0
+Viewport Overflow (360, 768, 1366, 1920): None
+DoctorPanel chunk requested before doctor login: false
+DoctorPanel chunk requested after doctor login: http://localhost:4173/assets/DoctorPanel-CWU3NXk6.js
+
+Test Cases:
+- [PASS] 1. Patient registration and login — Registered & logged in as hit.demo.243794@medislot.example
+- [PASS] 2. Incorrect login handling — Invalid email or password
+- [PASS] 3. Unauthorized protected route access — Redirected /book -> /
+- [PASS] 4. Real doctor list retrieval — 3 doctors loaded
+- [PASS] 5. Unavailable doctor cannot be booked — Disabled option verified
+- [PASS] 6. In-person fee calculation — Payable fee: ₹500
+- [PASS] 7. Video fee calculation — Payable fee: ₹400 (20% off ₹500)
+- [PASS] 8. Successful appointment booking — Booked video 09:00
+- [PASS] 9. Returned appointment number displayed — #MS1796718244573667186
+- [PASS] 10. Duplicate slot error displayed — Time slot already booked
+- [PASS] 11. Appointment appears in My Appointments — 4 real appointments rendered
+- [PASS] 12. Both filters work individually and together — booked=2, booked+video=1, reset=4
+- [PASS] 13. Filter changes do not issue another GET request — GET count stayed 4
+- [PASS] 14. Cancellation succeeds and updates local state — Updated in-place without GET /appointments/my
+- [PASS] 15. Logout clears authentication — Token cleared and redirected to /
+- [PASS] 16. Patient cannot access DoctorPanel — Redirected /doctor -> /my-appointments
+- [PASS] 17. Doctor login opens DoctorPanel — Lazy chunk loaded: http://localhost:4173/assets/DoctorPanel-CWU3NXk6.js
+- [PASS] 18. Expired or invalid token results in logout — 401 cleared auth and redirected to /
